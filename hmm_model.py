@@ -176,3 +176,6 @@ def naive_snap(hmm, observations):
             best_j = 1
         path.append(best_j)
     return path
+
+
+

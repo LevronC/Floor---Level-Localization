@@ -1,7 +1,9 @@
 import unittest
 import math
 from hmm_model import safe_log, normal_pdf, normal_cdf, truncated_normal_pdf, HMM, viterbi_decode, naive_snap
-from simulation import is_sequence_physically_valid
+from gps_dropout import generate_dropout_flags
+from sim_rng import seed_sweep_trial
+from simulation import GarageSimulator, is_sequence_physically_valid
 
 class TestHMMMathAndAlgorithms(unittest.TestCase):
     
@@ -64,6 +66,40 @@ class TestHMMMathAndAlgorithms(unittest.TestCase):
         # Predecessors for Floor 3: can only be 2 or 3
         # (Since A[0][2] = 0.0, A[1][2] = 0.2, A[2][2] = 0.7)
         self.assertEqual(set(hmm.get_predecessors(3)), {2, 3})
+
+    def test_reproducible_trip_with_seed(self):
+        seed_sweep_trial(42, cell_index=3, trial_index=7)
+        sim = GarageSimulator(num_floors=5)
+        path1, obs1 = sim.generate_trip(10, noise_level="medium", gps_dropout_duration=1)
+        seed_sweep_trial(42, cell_index=3, trial_index=7)
+        sim2 = GarageSimulator(num_floors=5)
+        path2, obs2 = sim2.generate_trip(10, noise_level="medium", gps_dropout_duration=1)
+        self.assertEqual(path1, path2)
+        self.assertEqual(obs1, obs2)
+
+    def test_dropout_flags_bernoulli(self):
+        import random
+        random.seed(42)
+        flags = generate_dropout_flags(100, 0.5, dropout_duration=1)
+        self.assertEqual(len(flags), 100)
+        # With D=1, no guaranteed runs; check fraction roughly near 0.5
+        rate = sum(flags) / len(flags)
+        self.assertGreater(rate, 0.35)
+        self.assertLess(rate, 0.65)
+
+    def test_dropout_flags_burst_length(self):
+        import random
+        random.seed(1)
+        duration = 3
+        flags = generate_dropout_flags(200, 0.25, dropout_duration=duration)
+        run = 0
+        for f in flags:
+            if f:
+                run += 1
+                self.assertLessEqual(run, duration)
+            else:
+                run = 0
+        self.assertTrue(any(flags), "expected at least one dropout timestep")
 
     def test_physical_validity(self):
         self.assertTrue(is_sequence_physically_valid([]))

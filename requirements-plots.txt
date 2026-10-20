@@ -1,0 +1,2 @@
+# Optional — core pipeline uses stdlib only
+matplotlib>=3.8
