@@ -8,8 +8,10 @@ Literature context for parameter magnitudes: [REFERENCES.md](REFERENCES.md).
 
 A vehicle moves through a multi-level garage. At each discrete timestep, the true floor is a hidden state. Sensors produce noisy readings that depend on the current floor. We compare:
 
-1. **Viterbi decoding** — sequence-aware HMM inference  
-2. **Naive snap** — per-timestep maximum-likelihood floor (no transition model)
+1. **Viterbi decoding** — sequence-aware HMM inference (most likely full path)  
+2. **Naive snap** — per-timestep maximum-likelihood floor (no transition model)  
+3. **Greedy constrained** — online, uses the transition model, no lookahead  
+4. **Posterior decoding** — forward-backward, most likely floor at each step
 
 Ground truth paths are generated first; then observations are sampled from a generative model. Decoders never see the true path during inference.
 
@@ -76,7 +78,7 @@ Implementation: `generate_dropout_flags()` in `gps_dropout.py`.
 
 ## Experimental sweep grid
 
-All grid values live in **`sim_config.py`** (243 combinations):
+All grid values live in **`sim_config.py`** (189 combinations; `sweep_cells()`):
 
 | Factor | Values |
 |--------|--------|
@@ -86,7 +88,20 @@ All grid values live in **`sim_config.py`** (243 combinations):
 | GPS dropout duration \(D\) | 1, 3, 5 |
 | Noise level | low, medium, high |
 
-For each combination, `experimental_sweep.py` runs `num_simulations` independent trips (default **30** via `main.py`), averages metrics, and writes one row to `simulation_results.csv` (includes `GPS_Dropout_Duration` column).
+When \(p_{\text{drop}} = 0\) the duration has no effect, so only \(D = 1\) is run there (3·3·(1 + 2·3)·3 = 189 distinct cells instead of 243 with 54 duplicates).
+
+For each combination, `experimental_sweep.py` runs `num_simulations` independent trips (default **30** via `main.py`; report numbers use **100**), decodes each trip with all four decoders, and writes one row to `simulation_results.csv`, including per-decoder accuracy and sample std, `Trials`, illegal jumps per 100 steps, and the effective fraction of timesteps in dropout.
+
+## Targeted experiments (`extra_experiments.py`)
+
+Run by `run_analysis.py`; F = 5, T = 100, 200 paired trials per condition (all decoders see the same trips):
+
+| Experiment | What varies | Output |
+|---|---|---|
+| Continuous noise | \(\sigma_P / 0.36\) hPa from 0.1 to 2.0; GPS/turn noise scaled by the same factor | `noise_ratio_sweep.csv` |
+| Model mismatch | decoder's assumed noise tier; decoder's P(stay) vs true 0.7 | `model_mismatch.csv` |
+| Floor dwell time | P(stay) ∈ {0.5, 0.7, 0.85, 0.95, 0.99} for both simulator and decoder | `dwell_sweep.csv` |
+| Dropout by floor type | dropout rate/duration; accuracy split into roof vs indoor timesteps | `dropout_by_floor_type.csv` |
 
 ## Metrics
 
@@ -118,7 +133,9 @@ For true path \(q\) and predicted path \(\hat{q}\) (both length \(T\)):
 ## Assumptions and limitations (for reports)
 
 1. **Simulated sensors** — simplified physics; no IMU fusion, map, or BLE/Wi-Fi.  
-2. **Known model** — the HMM uses the same \(\pi\), \(A\), and emission family as the simulator (no model mismatch study yet).  
-3. **Discrete time** — one floor label per step; no continuous motion within a ramp.  
-4. **Dropout** — burst starts are Bernoulli; no weather-driven pressure drift model.  
-5. **Randomness** — by default `main.py` seeds Monte Carlo trials via `sim_rng.py` (master seed **42**; override with `--seed` or disable with `--no-seed`).
+2. **Known model** — in the main sweep the HMM uses the simulator's exact \(\pi\), \(A\), and emissions; `model_mismatch.csv` measures what happens when the noise level or \(A\) is wrong.  
+3. **Floor changes are frequent** — the default \(A\) changes floor every ~4 steps on average, which is unfavorable to Viterbi; `dwell_sweep.csv` shows the effect of longer stays.  
+4. **No pressure drift** — pressure is absolute with a known reference; real barometers drift with weather.  
+5. **Discrete time** — one floor label per step; no continuous motion within a ramp.  
+6. **Dropout** — burst starts are Bernoulli and independent of the floor (outages are not more likely indoors).  
+7. **Randomness** — by default `main.py` seeds Monte Carlo trials via `sim_rng.py` (master seed **42**; override with `--seed` or disable with `--no-seed`).

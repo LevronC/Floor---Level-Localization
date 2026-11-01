@@ -5,8 +5,8 @@ Simulation numbers are **stylized** for algorithm comparison. The citations belo
 ## Barometric / floor-height pressure
 
 - **Lapse rate:** We use ~**0.12 hPa per meter** of altitude (standard atmosphere near sea level), so **~0.36 hPa per 3 m floor** → means `1013.25 - 0.36 × (j - 1)` hPa on floor `j`. This matches the rule-of-thumb that barometers can resolve floor-level changes when vertical separation is a few meters and noise is modest.
-- **Bordonaro, S. et al.** “Continuous indoor/outdoor navigation with off-the-shelf smartphones.” *IEEE Sensors Journal*, 2016 (and related work on barometric aiding for floor detection). Smartphone barometers are widely used for floor-level inference; vertical resolution on the order of **2–5 m** is commonly reported under favorable conditions, which aligns with treating each garage level as ~3 m.
-- **Xia, H. et al.** “A survey on barometric pressure sensing for ubiquitous computing.” *IEEE Communications Surveys & Tutorials*, 2015. Surveys how pressure drift, weather, and sampling rate affect floor discrimination—motivating our **low / medium / high** σ tiers as controlled stress tests rather than a single hardware spec.
+- **Vanini, S. and Giordano, S.** “Adaptive context-agnostic floor transition detection on smart mobile devices.” *IEEE PerCom Workshops*, 2013, doi:10.1109/PERCOMW.2013.6529447. Detects floor changes from the barometric pressure sensor on off-the-shelf smartphones, supporting the premise that phone barometers can resolve level changes of a few meters.
+- **Xia, H. et al.** “Using multiple barometers to detect the floor location of smart phones with built-in barometric sensors for indoor positioning.” *Sensors*, 15(4):7857–7877, 2015, doi:10.3390/s150407857. Uses reference barometers on each floor because absolute pressure drifts with weather and location. This motivates our **low / medium / high** σ tiers as controlled stress tests, and our stated limitation that the simulator has no pressure drift.
 
 ## Indoor GPS / signal strength proxy
 

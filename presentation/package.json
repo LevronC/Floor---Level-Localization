@@ -1,0 +1,7 @@
+{
+  "name": "floor-localization-deck",
+  "private": true,
+  "description": "Builds the project presentation from the experiment CSVs",
+  "scripts": { "build": "node build_deck.js" },
+  "dependencies": { "pptxgenjs": "3.12.0" }
+}

@@ -60,7 +60,7 @@ Products become sums for numerical stability. Define:
 \delta_1(j) = \log \pi_j + \log b_j(o_1)
 \]
 
-**Recursion** (\(t \ge 2\)): only predecessors \(i \in N(j)\) with \(A_{ij} > 0\) and \(|i-j| \le 1\) in our banded graph:
+**Recursion** (\(t \ge 2\)): over predecessors \(N(j) = \{i : A_{ij} > 0\}\). When \(A\) is banded (every nonzero entry has \(|i-j| \le 1\), checked once in `HMM.__init__` as `is_banded`), only \(i \in \{j-1, j, j+1\}\) are scanned, so \(|N(j)| \le 3\); otherwise all \(F\) states are scanned. Restricting the scan is safe *only* because the skipped states have \(A_{ij} = 0\) and could never win the max. (An earlier version always restricted the scan, which silently returned non-optimal paths for non-banded \(A\); `test_correctness.py` now checks both cases against brute force.)
 
 \[
 \delta_t(j) = \log b_j(o_t) + \max_{i \in N(j)} \bigl[ \delta_{t-1}(i) + \log A_{ij} \bigr]
@@ -70,7 +70,7 @@ Store \(\psi_t(j)\) = argmax predecessor for backtracking.
 
 **Termination:** \(q^*_T = \arg\max_j \delta_T(j)\), then backtrack with \(\psi\).
 
-Implementation: `viterbi_decode(hmm, observations)` returns path, `delta_table`, `psi_table`.
+Implementation: `viterbi_decode(hmm, observations)` returns path, `delta_table`, `psi_table`. `dense=True` scans all \(F\) predecessors (textbook \(O(TF^2)\) Viterbi), used to measure what the banded structure saves; `stats={}` records exact emission-evaluation and transition-check counts.
 
 ### Hand-worked verification
 
@@ -85,7 +85,8 @@ Run via `python main.py` (first step) or import `run_hand_worked_example()`.
 
 - **Viterbi** is exact for the MAP path under the Markov assumption with our tabular/log recurrence.  
 - **Log-space** avoids underflow; `safe_log(0) = -\infty` so impossible transitions never win unless all paths are impossible (fallback in code picks a predecessor from \(N(j)\)).  
-- **Predecessor set** `get_predecessors(j)` intersects graph adjacency with \(A_{ij} > 0\).
+- **Predecessor set** `get_predecessors(j)` returns \(\{i : A_{ij} > 0\}\), scanning only adjacent floors when \(A\) is banded.
+- **Evidence:** `test_correctness.py` compares Viterbi with exhaustive search over all \(F^T\) paths on 200 random banded and 200 random dense HMMs per test (banded mode, automatic general mode, and `dense=True`).
 
 ## Complexity (this implementation)
 
@@ -94,9 +95,19 @@ Let \(F\) = floors, \(T\) = trip length, \(|N(j)| \le 3\) for banded garages.
 | Algorithm | Time | Space |
 |-----------|------|-------|
 | Naive snap | \(O(TF)\) | \(O(T)\) |
-| Viterbi | \(O(T F \cdot \|N(j)\|) = O(TF)\) with small constant | \(O(TF)\) for \(\delta, \psi\) tables |
+| Greedy (constrained) | \(O(F + T \cdot \max_i |\text{succ}(i)|) = O(T + F)\) banded | \(O(T)\) |
+| Viterbi (banded) | \(O(T F \cdot \max_j |N(j)|) = O(TF)\) with small constant | \(O(TF)\) for \(\delta, \psi\) tables |
+| Viterbi (dense) | \(O(TF^2)\) | \(O(TF)\) |
+| Posterior (forward-backward) | \(O(TF)\) banded, \(O(TF^2)\) dense | \(O(TF)\) for \(\alpha, \beta\) |
 
-Phase C will add **measured** runtimes on large \(T, F\) to complement this analysis.
+Exact counts (verified in `test_correctness.py`): every decoder except greedy evaluates \(TF\) emissions; banded Viterbi makes \((T-1)(3F-2)\) transition checks, dense Viterbi \((T-1)F^2\). Measured runtimes, with emission time separated from decoder time, are in [RESULTS.md](RESULTS.md) §4 (`runtime_benchmark.py`).
+
+## Additional decoders (for a fairer comparison)
+
+Both live in `hmm_model.py` and use the same \(\pi, A\), emissions as Viterbi.
+
+- **Greedy constrained** — `greedy_constrained`: \(\hat q_1 = \arg\max_j \pi_j b_j(o_1)\), then \(\hat q_t = \arg\max_{j : A_{\hat q_{t-1} j} > 0} A_{\hat q_{t-1} j}\, b_j(o_t)\). Knows the transition model but commits immediately and never revises. Separates "knowing \(A\)" from "optimizing the whole path". On the hand-worked example it returns \([1,1,1]\).
+- **Posterior (max-marginal)** — `posterior_decode`: scaled forward-backward gives \(\gamma_t(j) = P(q_t = j \mid o_{1:T})\); pick \(\arg\max_j \gamma_t(j)\) per step. This maximizes the *expected number of correct timesteps*, whereas Viterbi maximizes the probability of the *whole path*, so posterior decoding can score higher on timestep accuracy while occasionally returning a path that uses a forbidden transition. Marginals are checked against brute-force enumeration in `test_correctness.py`.
 
 ## GPS dropout in emissions
 

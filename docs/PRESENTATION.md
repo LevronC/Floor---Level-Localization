@@ -57,7 +57,7 @@ python main.py 5 --seed 42
 ## Slide 7 — Metrics
 
 - Timestep accuracy, sequence match, **physical validity**  
-- 243-cell grid; seed 42; CSV + std columns  
+- 189-cell grid × 100 trials; seed 42; 95% CIs; four decoders  
 - *Speaker: Levi Cheptoyek*
 
 ## Slide 8 — Results: noise & validity
@@ -68,7 +68,8 @@ python main.py 5 --seed 42
 
 ## Slide 9 — Results: cost
 
-- `runtime_benchmark.csv`: Viterbi ~1.4× naive, still sub-ms  
+- `runtime_benchmark.csv`: ~1.35× naive end to end; ~6–10× on decoder work alone; dense O(TF²) up to 11.7× slower than banded  
+- Show `figures/runtime_dp_only.png`  
 - Big-O: both \(O(TF)\) with different constants / space  
 - *Speaker: Cornelius Mulyokela*
 
