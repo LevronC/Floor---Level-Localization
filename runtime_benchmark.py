@@ -110,6 +110,7 @@ def run_runtime_benchmark(csv_path=None, floor_counts=None, trip_lengths=None, r
                     f"dense {row['Viterbi_Dense_ms']:.3f} ms (x{row['Dense_over_Banded']:.2f} banded)"
                 )
 
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
     with open(csv_path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=RUNTIME_FIELDS)
         writer.writeheader()

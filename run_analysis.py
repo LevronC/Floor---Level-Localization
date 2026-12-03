@@ -1,4 +1,4 @@
-"""Phase C: runtime benchmark, extra experiments, plots, and RESULTS.md from the sweep CSV."""
+"""Runtime benchmark, extra experiments, plots, and RESULTS.md from the sweep CSV."""
 
 import sys
 

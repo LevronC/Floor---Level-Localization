@@ -128,7 +128,7 @@ For true path \(q\) and predicted path \(\hat{q}\) (both length \(T\)):
 | Reproducible RNG | `sim_rng.py` |
 | Runtime timing | `runtime_benchmark.py` |
 | Plots + RESULTS.md | `run_analysis.py`, `plot_results.py`, `results_markdown.py` |
-| Discrete toy verification (Milestone) | `hand_worked_example.py` |
+| Discrete toy verification (hand-worked example) | `hand_worked_example.py` |
 
 ## Assumptions and limitations (for reports)
 

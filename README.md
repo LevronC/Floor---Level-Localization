@@ -1,103 +1,64 @@
 # Floor-Level Localization
 
-Estimate which floor a vehicle is on in a multi-level parking garage using a **Hidden Markov Model (HMM)** and **Viterbi decoding**. It is compared with a naive “snap to best observation” baseline, a greedy transition-constrained tracker, and forward-backward posterior decoding.
+[![tests](https://github.com/LevronC/Floor---Level-Localization/actions/workflows/tests.yml/badge.svg)](https://github.com/LevronC/Floor---Level-Localization/actions/workflows/tests.yml)
+![Python 3](https://img.shields.io/badge/python-3-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-Evaluation uses **simulated trips** so we can study algorithm behavior under controlled noise, GPS dropout, trip length, and garage height—not claim real-world garage deployment accuracy.
+**Which floor of a parking garage is a car on?** This project infers the floor at every step of a trip from noisy, phone-style sensor readings (barometric pressure, GPS strength, turn count). It compares Viterbi decoding of a hidden Markov model against three per-step and partial baselines, and measures what reasoning over the whole sequence buys and what it costs.
 
-## Documentation
+![Timestep accuracy vs noise for the four decoders](figures/accuracy_vs_noise.png)
 
-| Doc | Contents |
-|-----|----------|
-| [docs/SIMULATION.md](docs/SIMULATION.md) | Generative model, sensors, noise, dropout, sweep grid, metrics |
-| [docs/ALGORITHMS.md](docs/ALGORITHMS.md) | HMM, Viterbi, baselines, complexity |
-| [docs/RESULTS.md](docs/RESULTS.md) | Auto-generated findings (after `run_analysis.py`) |
-| [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) | Final report (also exported as `FINAL_REPORT.html` / `FINAL_REPORT.pdf` with figures embedded) |
-| [docs/PRESENTATION.md](docs/PRESENTATION.md) | Slide outline + speaker split |
-| [presentation/Floor_Level_Localization.pptx](presentation/Floor_Level_Localization.pptx) | 16-slide deck with speaker notes; rebuild with `cd presentation && npm install && node build_deck.js` |
-| [docs/SUBMISSION.md](docs/SUBMISSION.md) | Pre-submit checklist and git tag |
-| [docs/REFERENCES.md](docs/REFERENCES.md) | Parameter rationale / citations |
+## Key results
 
-## What’s in the repo
+Over 189 simulated conditions × 100 seeded trials:
 
-| File | Purpose |
-|------|---------|
-| `hmm_model.py` | HMM, Viterbi (banded + dense), naive, greedy, posterior decoding |
-| `sim_config.py` | Constants, sweep grid, paths |
-| `sim_rng.py` | Reproducible per-trial seeds |
-| `gps_dropout.py` | GPS dropout masks |
-| `simulation.py` | Trip generation, metrics |
-| `main.py` | Hand-worked check + parameter sweep |
-| `run_analysis.py` | Runtime benchmark, plots, `RESULTS.md` |
-| `experimental_sweep.py` | Sweep + CSV (with per-cell std dev) |
-| `runtime_benchmark.py` | Timing + operation counts; decoder-only vs end-to-end; banded vs dense |
-| `extra_experiments.py` | Noise-ratio, model-mismatch, dwell-time, dropout-by-floor experiments |
-| `plot_results.py` | Figures from CSV (matplotlib) |
-| `results_markdown.py` | Writes `docs/RESULTS.md` |
-| `hand_worked_example.py` | Milestone verification |
-| `sweep_report.py` | Console summary tables |
-| `test_hmm.py` | Unit tests (math, dropout, RNG) |
-| `test_hand_worked.py` | Milestone trellis tests |
-| `test_integration.py` | End-to-end sim + decode tests |
-| `test_correctness.py` | Brute-force optimality, posterior marginals, op counts, baselines |
-| `run_submission_check.py` | All tests + hand-worked gate |
+- **Accuracy:** at high sensor noise, Viterbi is 18 percentage points more accurate than per-step decoding (68.3% vs 50.2%). The gain grows to 43 points when cars stay on a floor longer.
+- **Cost:** with banded transitions (a car moves at most one floor per step) Viterbi is Θ(TF), the same order as the baseline, and about 1.35× its running time end to end. Textbook dense Viterbi is Θ(TF²) and 11.7× slower at 64 floors.
+- **Correctness:** Viterbi's output matched exhaustive search over all F^T paths on 800 random HMMs. Per-step decoding makes 27 physically impossible floor jumps per 100 steps at high noise; Viterbi makes none, by construction.
 
-## Requirements
+All results describe algorithm behavior under the stated simulation assumptions, not accuracy in a real garage.
 
-- **Core:** Python 3, stdlib only (`main.py`, tests, sweep).
-- **Plots:** `pip install -r requirements-plots.txt` (matplotlib).
+## The four decoders
 
-## Reproduce results
+| Decoder | Uses | Time |
+| --- | --- | --- |
+| Naive snap | Current reading only | O(TF) |
+| Greedy | Transition model, commits immediately | O(T + F) |
+| Viterbi | Transition model + every reading, most likely whole path | O(TF) banded, O(TF²) dense |
+| Posterior (forward-backward) | Most likely floor at each step given all readings | O(TF) banded |
+
+## Quickstart
+
+The core code and tests use only the Python standard library. Plots need matplotlib.
 
 ```bash
-python -m unittest discover -p 'test_*.py'
-
-# Full sweep (default: 30 trials/cell, seed 42)
-python main.py
-
-# Report-quality Monte Carlo
-python main.py 100 --seed 42
-
-# Non-deterministic RNG
-python main.py 30 --no-seed
-
-# After simulation_results.csv exists (≈45 s; --quick skips the runtime benchmark):
-python run_analysis.py
-
-# Phase D — pre-submit gate
-python run_submission_check.py
+python -m unittest discover -p 'test_*.py'   # 27 tests, under a second
+python main.py 100 --seed 42                 # main sweep -> results/simulation_results.csv
+pip install -r requirements.txt              # matplotlib, for figures
+python run_analysis.py                       # benchmarks, extra experiments, figures/, docs/RESULTS.md
 ```
 
-**Outputs**
+`python run_submission_check.py` runs the tests and the hand-worked Viterbi example in one step.
 
-| Artifact | Produced by |
-|----------|-------------|
-| `simulation_results.csv` | `main.py` (189 rows; 4 decoders, std, illegal jumps) |
-| `runtime_benchmark.csv` | `run_analysis.py` |
-| `noise_ratio_sweep.csv`, `model_mismatch.csv`, `dwell_sweep.csv`, `dropout_by_floor_type.csv` | `run_analysis.py` |
-| `figures/*.png` | `run_analysis.py` (needs matplotlib) |
-| `docs/RESULTS.md` | `run_analysis.py` |
+## Repo layout
 
-Sweep grid: see [docs/SIMULATION.md](docs/SIMULATION.md) (`sim_config.py`).
+| Path | Contents |
+| --- | --- |
+| `hmm_model.py` | HMM, Viterbi (banded + dense), naive, greedy and posterior decoding |
+| `simulation.py`, `gps_dropout.py`, `sim_config.py`, `sim_rng.py` | Garage simulator, GPS dropout, parameters, reproducible seeds |
+| `main.py`, `experimental_sweep.py`, `extra_experiments.py`, `runtime_benchmark.py`, `run_analysis.py` | Experiments and benchmarks |
+| `plot_results.py`, `results_markdown.py`, `sweep_report.py` | Figures and result summaries |
+| `hand_worked_example.py` | 3-floor example checked by hand |
+| `test_*.py` | Unit, integration, brute-force optimality and operation-count tests |
+| `results/` | Raw experiment output (CSV) |
+| `figures/` | Charts used in the report and slides |
+| `docs/` | [Final report (PDF)](docs/FINAL_REPORT.pdf), [algorithms](docs/ALGORITHMS.md), [simulation design](docs/SIMULATION.md), [results](docs/RESULTS.md), [references](docs/REFERENCES.md) |
+| `presentation/` | [Slides (PDF)](presentation/Floor_Level_Localization.pdf) |
 
-## Export the report
+## Team
 
-```bash
-cd docs
-pandoc FINAL_REPORT.md --standalone --embed-resources --mathml --css report.css \
-  --metadata pagetitle="Floor-Level Localization — Final Report" -o FINAL_REPORT.html
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
-  --no-pdf-header-footer --print-to-pdf=FINAL_REPORT.pdf "file://$PWD/FINAL_REPORT.html"
-```
+Built by **Levi Cheptoyek** and **Cornelius Mulyokela** for CSCI 311 Algorithms Analysis at Stetson University, Fall 2026. We worked on every component together; see the contribution statement in the [final report](docs/FINAL_REPORT.md#10-contribution-statement).
 
-## Git hooks (optional)
+## License
 
-```bash
-git config core.hooksPath .githooks
-```
-
-## Roadmap
-
-- **Phase A–B:** documentation, dropout duration, centralized config — done  
-- **Phase C:** seeds, runtime benchmarks, plots, `RESULTS.md` — done  
-- **Phase D:** expanded tests, `FINAL_REPORT.md`, `PRESENTATION.md`, `run_submission_check.py` — done  
-- **Phase E:** exact general-A Viterbi, greedy + posterior baselines, brute-force tests, op-count benchmark, mismatch/noise/dwell/dropout experiments — done  
+[MIT](LICENSE)

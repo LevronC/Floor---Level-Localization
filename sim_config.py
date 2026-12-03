@@ -47,14 +47,15 @@ RECOMMENDED_TRIALS_FOR_REPORT = 100
 DEFAULT_RANDOM_SEED = 42
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-DEFAULT_CSV_PATH = PROJECT_ROOT / "simulation_results.csv"
-RUNTIME_CSV_PATH = PROJECT_ROOT / "runtime_benchmark.csv"
+RESULTS_DIR = PROJECT_ROOT / "results"
+DEFAULT_CSV_PATH = RESULTS_DIR / "simulation_results.csv"
+RUNTIME_CSV_PATH = RESULTS_DIR / "runtime_benchmark.csv"
 FIGURES_DIR = PROJECT_ROOT / "figures"
 RESULTS_MD_PATH = PROJECT_ROOT / "docs" / "RESULTS.md"
-NOISE_RATIO_CSV_PATH = PROJECT_ROOT / "noise_ratio_sweep.csv"
-MISMATCH_CSV_PATH = PROJECT_ROOT / "model_mismatch.csv"
-DWELL_CSV_PATH = PROJECT_ROOT / "dwell_sweep.csv"
-DROPOUT_FLOOR_CSV_PATH = PROJECT_ROOT / "dropout_by_floor_type.csv"
+NOISE_RATIO_CSV_PATH = RESULTS_DIR / "noise_ratio_sweep.csv"
+MISMATCH_CSV_PATH = RESULTS_DIR / "model_mismatch.csv"
+DWELL_CSV_PATH = RESULTS_DIR / "dwell_sweep.csv"
+DROPOUT_FLOOR_CSV_PATH = RESULTS_DIR / "dropout_by_floor_type.csv"
 
 CSV_FIELDS = [
     "Floor_Count",

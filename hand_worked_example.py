@@ -13,7 +13,7 @@ EXPECTED_DELTAS = [
 
 
 def build_hand_worked_hmm():
-    """Discrete 3-floor HMM from Milestone Section 8."""
+    """Discrete 3-floor HMM from the hand-worked example."""
     num_floors = 3
     pi = [0.6, 0.3, 0.1]
     A = [
@@ -62,7 +62,7 @@ def verify_hand_worked_example():
 
 
 def run_hand_worked_example():
-    """Prints Milestone Section 8 verification (also used from main.py)."""
+    """Prints the hand-worked example verification (also used from main.py)."""
     print("=" * 60)
     print("RUNNING HAND-WORKED EXAMPLE VERIFICATION")
     print("=" * 60)

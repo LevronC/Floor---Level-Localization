@@ -135,6 +135,7 @@ def run_experimental_sweep(num_simulations=50, csv_path=None, random_seed=42):
             print(f" Progress: {completed_runs}/{total_runs} combinations completed...")
 
     try:
+        csv_path.parent.mkdir(parents=True, exist_ok=True)
         with open(csv_path, "w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=CSV_FIELDS)
             writer.writeheader()

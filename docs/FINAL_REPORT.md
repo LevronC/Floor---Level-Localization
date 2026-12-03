@@ -506,7 +506,7 @@ We worked as one integrated team rather than splitting the project into separate
 - **Problem and scope:** framing the research question around information, cost and benefit, and choosing the simulation approach.
 - **Implementation:** the simulator and GPS-dropout model, the four decoders, the experiment pipeline and the tests.
 - **Analysis:** the termination and correctness proofs, the complexity derivation, and the hand-worked example.
-- **Evaluation and communication:** running and interpreting the experiments, writing this report, and preparing the presentation (speaker split in `docs/PRESENTATION.md`).
+- **Evaluation and communication:** running and interpreting the experiments, writing this report, and preparing the presentation (slides in `presentation/`).
 
 **Use of outside tools:** We used AI assistance for code review, for parts of the implementation, for checking that our test results were accurate, and for brainstorming. We reviewed, ran and verified all AI-assisted code and results ourselves.
 
@@ -530,7 +530,7 @@ Additional parameter rationale: [REFERENCES.md](REFERENCES.md).
 
 ```bash
 python run_submission_check.py   # 27 unit/integration/brute-force tests + hand-worked check
-python main.py 100 --seed 42     # main sweep -> simulation_results.csv
+python main.py 100 --seed 42     # main sweep -> results/simulation_results.csv
 python run_analysis.py           # benchmark, extra experiments, figures, docs/RESULTS.md
 ```
 

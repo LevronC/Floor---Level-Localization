@@ -132,6 +132,7 @@ def _accuracy_columns(result):
 
 
 def _write_csv(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         writer.writeheader()
