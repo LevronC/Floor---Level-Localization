@@ -8,6 +8,7 @@ from pathlib import Path
 from sim_config import (
     DEFAULT_CSV_PATH,
     DROPOUT_FLOOR_CSV_PATH,
+    DRIFT_CSV_PATH,
     DWELL_CSV_PATH,
     MISMATCH_CSV_PATH,
     NOISE_RATIO_CSV_PATH,
@@ -252,6 +253,29 @@ def _extra_sections(noise_rows, mismatch_rows, dwell_rows):
     return lines
 
 
+def _drift_section(rows):
+    if not rows:
+        return []
+    lines = [
+        "",
+        "## 8. Barometric drift (`pressure_drift.csv`)",
+        "",
+        "Pressure readings get a drift that grows linearly from 0 to the stated total by the end of the "
+        "trip (sign alternating by trial); the decoder still assumes the fixed reference. F=5, T=100, "
+        "p_drop=0.3, D=3, 200 paired trials, same trips at every drift level.",
+        "",
+        "| Noise | Drift at end (hPa) | (floors) | Viterbi | Posterior | Greedy | Naive | Viterbi − Naive |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        cells = " | ".join(_pct(r[f"{n}_Acc"]) for n in ("Viterbi", "Posterior", "Greedy", "Naive"))
+        lines.append(
+            f"| {r['Noise_Level']} | {r['Drift_Total_hPa']} | {r['Drift_Floors']} | {cells} | "
+            f"{float(r['Vit_minus_Naive_pp']):+.1f} pp |"
+        )
+    return lines
+
+
 def write_results_md(sweep_csv=None, runtime_csv=None, output_path=None):
     sweep_csv = Path(sweep_csv or DEFAULT_CSV_PATH)
     runtime_csv = Path(runtime_csv or RUNTIME_CSV_PATH)
@@ -277,23 +301,24 @@ def write_results_md(sweep_csv=None, runtime_csv=None, output_path=None):
     lines += _extra_sections(
         _load_csv(NOISE_RATIO_CSV_PATH), _load_csv(MISMATCH_CSV_PATH), _load_csv(DWELL_CSV_PATH)
     )
+    lines += _drift_section(_load_csv(DRIFT_CSV_PATH))
     lines += [
         "",
-        "## 8. Limitations",
+        "## 9. Limitations",
         "",
         "- Simulated sensors; conclusions describe **algorithm behavior under the stated assumptions**, "
         "not deployed garage accuracy.",
         "- Pressure is absolute with a known reference; real barometers drift with weather by several hPa "
-        "per day, which this model does not include.",
+        "per day. Section 8 measures the effect of uncorrected drift; no drift correction is implemented.",
         "- GPS dropout is independent of the floor (it is not more likely indoors), and is modeled as a "
         "flat GPS likelihood.",
         "- No map, BLE, or IMU fusion; one floor label per discrete timestep.",
         "",
-        "## 9. Figures",
+        "## 10. Figures",
         "",
         "`figures/`: `accuracy_vs_noise.png`, `validity_vs_noise.png`, `accuracy_gain_vs_trip_length.png`, "
         "`runtime_dp_only.png`, `runtime_end_to_end.png`, `noise_ratio_accuracy.png`, "
-        "`model_mismatch_transition.png`, `dwell_gain.png`, `dropout_roof_vs_indoor.png`.",
+        "`model_mismatch_transition.png`, `dwell_gain.png`, `dropout_roof_vs_indoor.png`, `pressure_drift.png`.",
         "",
     ]
 

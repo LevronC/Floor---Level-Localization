@@ -83,8 +83,9 @@ Run via `python main.py` (first step) or import `run_hand_worked_example()`.
 
 ## Correctness notes
 
-- **Viterbi** is exact for the MAP path under the Markov assumption with our tabular/log recurrence.  
-- **Log-space** avoids underflow; `safe_log(0) = -\infty` so impossible transitions never win unless all paths are impossible (fallback in code picks a predecessor from \(N(j)\)).  
+- **Viterbi** is exact for the MAP path, \(\arg\max_q P(q \mid o)\), under the Markov assumption with our tabular/log recurrence. A MAP path is not the same as the sequence of individually most probable floors (that is posterior decoding, below).  
+- **Log-space** avoids underflow; `safe_log(0) = -\infty`. Emissions are also computed in log space (`truncated_normal_logpdf`), so a reading far from every floor mean stays finite instead of underflowing to 0.  
+- **Edge cases** (all tested in `test_edge_cases.py`): \(T = 0\) returns an empty path; a floor with no predecessor of finite score gets \(\delta_t(j) = -\infty\) and \(\psi_t(j) = \text{None}\) (NIL); if every complete path has probability 0, `viterbi_decode` raises `NoFeasiblePathError` and reads no backpointer. When \(\max_j \delta_T(j)\) is finite, every backpointer read during backtracking is set.  
 - **Predecessor set** `get_predecessors(j)` returns \(\{i : A_{ij} > 0\}\), scanning only adjacent floors when \(A\) is banded.
 - **Evidence:** `test_correctness.py` compares Viterbi with exhaustive search over all \(F^T\) paths on 200 random banded and 200 random dense HMMs per test (banded mode, automatic general mode, and `dense=True`).
 
@@ -94,11 +95,13 @@ Let \(F\) = floors, \(T\) = trip length, \(|N(j)| \le 3\) for banded garages.
 
 | Algorithm | Time | Space |
 |-----------|------|-------|
-| Naive snap | \(O(TF)\) | \(O(T)\) |
+| Naive snap | \(\Theta(TF)\), no setup | \(O(T)\) |
 | Greedy (constrained) | \(O(F + T \cdot \max_i |\text{succ}(i)|) = O(T + F)\) banded | \(O(T)\) |
-| Viterbi (banded) | \(O(T F \cdot \max_j |N(j)|) = O(TF)\) with small constant | \(O(TF)\) for \(\delta, \psi\) tables |
-| Viterbi (dense) | \(O(TF^2)\) | \(O(TF)\) |
-| Posterior (forward-backward) | \(O(TF)\) banded, \(O(TF^2)\) dense | \(O(TF)\) for \(\alpha, \beta\) |
+| Viterbi (banded) | \(\Theta(F^2 + TF)\) including the one-time scan of \(A\); \(\Theta(TF)\) once the predecessor lists are built (reused across trips) or when \(T \ge F\) | \(\Theta(TF)\) for \(\delta, \psi\), plus \(\Theta(F)\) predecessor lists |
+| Viterbi (dense) | \(\Theta(TF^2)\) | \(\Theta(TF + F^2)\): tables plus \(F^2\) stored predecessors |
+| Posterior (forward-backward) | \(\Theta(F^2 + TF)\) banded (same setup term), \(\Theta(TF^2)\) dense | \(\Theta(TF)\) for \(\alpha, \beta\), plus \(\Theta(F)\) or \(\Theta(F^2)\) neighbor lists |
+
+With `keep_delta=False`, Viterbi keeps only two rows of \(\delta\) (\(\Theta(F)\)); \(\psi\) still needs \(\Theta(TF)\), so total space stays \(\Theta(TF)\).
 
 Exact counts (verified in `test_correctness.py`): every decoder except greedy evaluates \(TF\) emissions; banded Viterbi makes \((T-1)(3F-2)\) transition checks, dense Viterbi \((T-1)F^2\). Measured runtimes, with emission time separated from decoder time, are in [RESULTS.md](RESULTS.md) §4 (`runtime_benchmark.py`).
 

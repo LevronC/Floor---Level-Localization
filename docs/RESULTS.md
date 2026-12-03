@@ -1,6 +1,6 @@
 # Experimental Results (auto-generated)
 
-_Generated: 2026-11-01 19:33 UTC by `run_analysis.py`_
+_Generated: 2026-12-03 18:13 UTC by `run_analysis.py`_
 
 Scope: **simulated** garage trips only. See [SIMULATION.md](SIMULATION.md) for assumptions. Decoders: Viterbi (MAP path), Posterior (forward-backward max-marginal), Greedy (online, transition-constrained, no lookahead), Naive (per-step argmax emission).
 
@@ -107,7 +107,7 @@ Every other experiment gives the decoder the simulator's exact parameters. Here 
 | noise | medium | low | 84.6% | 84.6% | 81.1% | 78.7% |
 | noise | medium | medium ✓ | 89.8% | 90.2% | 83.7% | 78.9% |
 | noise | medium | high | 80.4% | 83.3% | 37.9% | 78.0% |
-| noise | high | low | 58.7% | 58.8% | 55.3% | 50.4% |
+| noise | high | low | 59.0% | 59.0% | 55.3% | 50.4% |
 | noise | high | medium | 64.8% | 65.2% | 59.6% | 51.4% |
 | noise | high | high ✓ | 70.6% | 72.4% | 52.5% | 51.9% |
 | transition (medium noise) | stay=0.7 | stay=0.33 | 80.9% | 82.7% | 78.3% | 75.5% |
@@ -142,13 +142,30 @@ True and decoder A share P(stay); expected time on a floor is 1/(1−P(stay)) st
 
 Naive ignores A, so its accuracy barely changes; Viterbi's gain grows with dwell time because each floor visit gives it more consecutive observations to pool. The default simulator (P(stay) ≈ 0.7–0.8, a floor change every ~4 steps) is close to the *least* favorable end of this range for Viterbi.
 
-## 8. Limitations
+## 8. Barometric drift (`pressure_drift.csv`)
+
+Pressure readings get a drift that grows linearly from 0 to the stated total by the end of the trip (sign alternating by trial); the decoder still assumes the fixed reference. F=5, T=100, p_drop=0.3, D=3, 200 paired trials, same trips at every drift level.
+
+| Noise | Drift at end (hPa) | (floors) | Viterbi | Posterior | Greedy | Naive | Viterbi − Naive |
+|---|---|---|---|---|---|---|---|
+| medium | 0.0 | 0.0 | 89.6% | 89.9% | 83.4% | 78.0% | +11.6 pp |
+| medium | 0.09 | 0.25 | 87.9% | 88.3% | 82.5% | 77.3% | +10.7 pp |
+| medium | 0.18 | 0.5 | 84.7% | 84.9% | 79.6% | 74.9% | +9.8 pp |
+| medium | 0.36 | 1.0 | 74.4% | 74.5% | 71.0% | 68.0% | +6.4 pp |
+| medium | 0.72 | 2.0 | 58.0% | 57.9% | 54.2% | 55.0% | +3.0 pp |
+| high | 0.0 | 0.0 | 68.7% | 70.9% | 51.6% | 50.1% | +18.6 pp |
+| high | 0.09 | 0.25 | 68.1% | 70.4% | 51.4% | 50.2% | +17.9 pp |
+| high | 0.18 | 0.5 | 67.1% | 69.0% | 51.4% | 50.0% | +17.1 pp |
+| high | 0.36 | 1.0 | 62.6% | 63.9% | 50.3% | 49.0% | +13.6 pp |
+| high | 0.72 | 2.0 | 51.8% | 52.1% | 46.2% | 45.6% | +6.3 pp |
+
+## 9. Limitations
 
 - Simulated sensors; conclusions describe **algorithm behavior under the stated assumptions**, not deployed garage accuracy.
-- Pressure is absolute with a known reference; real barometers drift with weather by several hPa per day, which this model does not include.
+- Pressure is absolute with a known reference; real barometers drift with weather by several hPa per day. Section 8 measures the effect of uncorrected drift; no drift correction is implemented.
 - GPS dropout is independent of the floor (it is not more likely indoors), and is modeled as a flat GPS likelihood.
 - No map, BLE, or IMU fusion; one floor label per discrete timestep.
 
-## 9. Figures
+## 10. Figures
 
-`figures/`: `accuracy_vs_noise.png`, `validity_vs_noise.png`, `accuracy_gain_vs_trip_length.png`, `runtime_dp_only.png`, `runtime_end_to_end.png`, `noise_ratio_accuracy.png`, `model_mismatch_transition.png`, `dwell_gain.png`, `dropout_roof_vs_indoor.png`.
+`figures/`: `accuracy_vs_noise.png`, `validity_vs_noise.png`, `accuracy_gain_vs_trip_length.png`, `runtime_dp_only.png`, `runtime_end_to_end.png`, `noise_ratio_accuracy.png`, `model_mismatch_transition.png`, `dwell_gain.png`, `dropout_roof_vs_indoor.png`, `pressure_drift.png`.

@@ -7,6 +7,7 @@ from pathlib import Path
 from sim_config import (
     DEFAULT_CSV_PATH,
     DROPOUT_FLOOR_CSV_PATH,
+    DRIFT_CSV_PATH,
     DWELL_CSV_PATH,
     FIGURES_DIR,
     MISMATCH_CSV_PATH,
@@ -212,6 +213,22 @@ def _plot_dropout(plt, rows, figures_dir):
     _save(fig, figures_dir, "dropout_roof_vs_indoor.png")
 
 
+def _plot_drift(plt, rows, figures_dir):
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.2), sharey=True)
+    for ax, noise in zip(axes, ("medium", "high")):
+        subset = [r for r in rows if r["Noise_Level"] == noise]
+        x = [float(r["Drift_Floors"]) for r in subset]
+        for name in ("Viterbi", "Posterior", "Greedy", "Naive"):
+            ax.errorbar(x, [float(r[f"{name}_Acc"]) for r in subset],
+                        yerr=[float(r[f"{name}_CI95"]) for r in subset],
+                        label=name, linewidth=2, markersize=6, capsize=3, **STYLE[name])
+        _style_axes(ax, "Pressure drift by the end of the trip (floors of pressure, 0.36 hPa each)",
+                    "Timestep accuracy", f"{noise.capitalize()} noise")
+    axes[0].legend(fontsize=8)
+    fig.suptitle("Uncorrected barometric drift: every decoder loses accuracy as the reference drifts", fontsize=11)
+    _save(fig, figures_dir, "pressure_drift.png")
+
+
 def generate_plots(csv_path=None, figures_dir=None):
     try:
         import matplotlib.pyplot as plt
@@ -235,6 +252,7 @@ def generate_plots(csv_path=None, figures_dir=None):
         (MISMATCH_CSV_PATH, _plot_mismatch),
         (DWELL_CSV_PATH, _plot_dwell),
         (DROPOUT_FLOOR_CSV_PATH, _plot_dropout),
+        (DRIFT_CSV_PATH, _plot_drift),
     )
     for path, plot_fn in optional:
         if Path(path).is_file():

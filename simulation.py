@@ -1,6 +1,6 @@
 import random
 
-from hmm_model import HMM, truncated_normal_pdf
+from hmm_model import HMM, truncated_normal_logpdf
 from gps_dropout import generate_dropout_flags
 from sim_config import (
     GPS_BOUNDS,
@@ -128,21 +128,23 @@ class GarageSimulator:
         g_lo, g_hi = GPS_BOUNDS
         c_lo, c_hi = TURNS_BOUNDS
 
-        def continuous_emission_fn(state, obs):
+        def continuous_log_emission_fn(state, obs):
+            # log b_j(o) = log p(P|j) + log p(G|j) + log p(C|j), computed in log space so a
+            # reading far from every floor mean (|z| > ~38) stays finite instead of underflowing
             p_val, g_val, c_val, is_dropout = obs
             params = self.floor_params[state]
 
-            p_lik = truncated_normal_pdf(p_val, params["pressure_mean"], sigma_P, p_lo, p_hi)
+            p_log = truncated_normal_logpdf(p_val, params["pressure_mean"], sigma_P, p_lo, p_hi)
 
             if is_dropout or g_val == 0.0:
-                g_lik = 1.0
+                g_log = 0.0  # GPS missing: uninformative, likelihood 1
             else:
-                g_lik = truncated_normal_pdf(g_val, params["gps_mean"], sigma_G, g_lo, g_hi)
+                g_log = truncated_normal_logpdf(g_val, params["gps_mean"], sigma_G, g_lo, g_hi)
 
-            c_lik = truncated_normal_pdf(c_val, params["turns_mean"], sigma_C, c_lo, c_hi)
-            return p_lik * g_lik * c_lik
+            c_log = truncated_normal_logpdf(c_val, params["turns_mean"], sigma_C, c_lo, c_hi)
+            return p_log + g_log + c_log
 
-        return HMM(self.num_floors, self.pi, self.A, continuous_emission_fn)
+        return HMM(self.num_floors, self.pi, self.A, log_emission_fn=continuous_log_emission_fn)
 
 
 def is_sequence_physically_valid(path):
