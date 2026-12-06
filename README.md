@@ -27,6 +27,10 @@ All results describe algorithm behavior under the stated simulation assumptions,
 | Viterbi | Transition model + every reading, most likely whole path (MAP) | O(F² + TF) banded, O(TF²) dense |
 | Posterior (forward-backward) | Most likely floor at each step given all readings (not a MAP path; can break A) | O(F² + TF) banded |
 
+## Interactive simulator
+
+[`simulator/index.html`](simulator/index.html) is a single-file, in-browser version of the project: a live garage animation, a Viterbi trellis, forward–backward decoding, the Monte Carlo experiment, the cost analysis and the edge cases. Its model is a line-for-line JavaScript port of `simulation.py`, `gps_dropout.py` and the decoders in `hmm_model.py`, and returns the same paths on the same readings. Open the file in a browser (no build or server needed), or use the [live version](https://cheptoyek-levi-portfolio.vercel.app/projects/floor-level-localization/).
+
 ## Quickstart
 
 The core code and tests use only the Python standard library. Plots need matplotlib.
@@ -54,6 +58,7 @@ python run_analysis.py                       # benchmarks, extra experiments, fi
 | `figures/` | Charts used in the report and slides |
 | `docs/` | [Final report (PDF)](docs/FINAL_REPORT.pdf), [algorithms](docs/ALGORITHMS.md), [simulation design](docs/SIMULATION.md), [results](docs/RESULTS.md), [references](docs/REFERENCES.md) |
 | `presentation/` | [Slides (PDF)](presentation/Floor_Level_Localization.pdf) |
+| `simulator/` | [Interactive simulator](simulator/index.html), one self-contained HTML file |
 
 ## Team
 
